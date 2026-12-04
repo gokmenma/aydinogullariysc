@@ -26,6 +26,33 @@ class PurchaseModel extends BaseModel
     }
 
     /**
+     * Verilen kayıtların kalem toplamlarını para birimine göre getirir
+     *
+     * @param int[] $ids
+     * @return array<int, array<string, float>>
+     */
+    public function getItemTotalsByCurrency(array $ids)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (!$ids) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = $this->db->prepare(
+            "SELECT purID, currency, SUM(COALESCE(amount, 0) * COALESCE(price, 0)) AS total
+             FROM {$this->item_table}
+             WHERE purID IN ({$placeholders})
+             GROUP BY purID, currency"
+        );
+        $sql->execute($ids);
+        $result = [];
+        foreach ($sql->fetchAll(PDO::FETCH_OBJ) as $row) {
+            $result[(int) $row->purID][(string) $row->currency] = (float) $row->total;
+        }
+        return $result;
+    }
+
+    /**
      * Fiyat talebini siparişe çevirir; yeni sipariş id'sini döndürür
      */
     public function convertPriceRequestToOrder($requestId, $userId)

@@ -108,13 +108,46 @@ $(document).ready(function () {
   }
 
   // Tablo Yenileme Butonu
-  $(document).on("click", "#btnRefreshKesif", function () {
-    var $btn = $(this);
-    var $icon = $btn.find("i");
+  window.refreshKesifList = function () {
+    var $icon = $("#btnRefreshKesif i");
     $icon.addClass("fa-spin");
-    setTimeout(function () {
-      location.reload();
-    }, 300);
+    return $.ajax({ url: window.location.href, type: "GET", dataType: "html", cache: false })
+      .done(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var $newRows = $(doc).find("#kesifTable tbody tr");
+        var $newKpi = $(doc).find("#kpiSummarySection");
+        if (!$(doc).find("#kesifTable").length) {
+          location.reload();
+          return;
+        }
+        if ($newKpi.length) {
+          var collapsed = $("#kpiSummarySection").hasClass("is-collapsed");
+          $("#kpiSummarySection").html($newKpi.html());
+          $("#kpiSummarySection").toggleClass("is-collapsed", collapsed);
+        }
+        if ($.fn.dataTable && $.fn.dataTable.isDataTable("#kesifTable")) {
+          var dt = $("#kesifTable").DataTable();
+          dt.clear();
+          $newRows.each(function () {
+            if ($(this).children("td").length > 1) {
+              dt.row.add(document.importNode(this, true));
+            }
+          });
+          dt.draw(false);
+        } else {
+          $("#kesifTable tbody").html($newRows);
+        }
+      })
+      .fail(function () {
+        location.reload();
+      })
+      .always(function () {
+        $icon.removeClass("fa-spin");
+      });
+  };
+
+  $(document).on("click", "#btnRefreshKesif", function () {
+    window.refreshKesifList();
   });
 
   // Dropzone Etkileşimleri (Drag & Drop)
@@ -510,6 +543,7 @@ $(document).ready(function () {
     $menu.data("id", kesifId);
     $menu.data("enc-id", encId);
     $menu.data("konum", konum);
+    $menu.data("firma", firmaName);
 
     $("#cmKesifTitle").text(firmaName);
     $("#cmActionPdf").attr("href", "/pages/1/kesif/view-pdf.php?id=" + encId);
@@ -651,7 +685,7 @@ $(document).ready(function () {
           }).then((result) => {
             if (result.isConfirmed) {
               $("#kesifModal").modal("hide");
-              location.reload();
+              window.refreshKesifList();
             }
           });
         } else {
@@ -716,7 +750,7 @@ $(document).ready(function () {
                 confirmButtonColor: "#0284c7",
               }).then((result) => {
                 if (result.isConfirmed) {
-                  location.reload();
+                  window.refreshKesifList();
                 }
               });
             } else {

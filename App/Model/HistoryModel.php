@@ -39,6 +39,9 @@ class HistoryModel extends BaseModel
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $details = json_decode((string) ($row['details'] ?? ''), true);
             $context = is_array($details) ? ($details['context'] ?? []) : [];
+            if (is_array($context['data'] ?? null)) {
+                $context = $context['data'];
+            }
             $rows[] = [
                 'id' => (int) $row['id'],
                 'event_type' => $row['event_type'],

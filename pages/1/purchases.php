@@ -6,6 +6,8 @@ if ((@$_GET["st"] ?? "") == "success-mail") {
     showAlert("success", "Mail başarı ile gönderildi!");
 } else if ((@$_GET["st"] ?? "") == "unsuccessful") {
     showAlert("alert", "Mail gönderilirken bir hata oluştu");
+} else if ((@$_GET["st"] ?? "") == "demandsaved") {
+    showAlert("success", "Satın alma talebi başarıyla kaydedildi.");
 }
 
 use App\Helper\Helper;

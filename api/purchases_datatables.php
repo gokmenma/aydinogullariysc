@@ -190,6 +190,19 @@ $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $canDelete = permtrue("purchasedelete");
 $data = [];
+
+$purchaseModelForTotals = new \App\Model\PurchaseModel();
+$missingTotalIds = [];
+foreach ($results as $purcRow) {
+    $storedTotal = \App\Model\PurchaseModel::parseAmount($purcRow['altToplam'] ?? '')
+        ?: (\App\Model\PurchaseModel::parseAmount($purcRow['ToplamTL'] ?? '')
+        ?: \App\Model\PurchaseModel::parseAmount($purcRow['TLTotal'] ?? ''));
+    if ($storedTotal <= 0) {
+        $missingTotalIds[] = (int) $purcRow['id'];
+    }
+}
+$itemTotals = $purchaseModelForTotals->getItemTotalsByCurrency($missingTotalIds);
+$currencySymbols = ['TRY' => '₺', 'TL' => '₺', 'USD' => '$', 'EUR' => '€'];
 $sira = $start + 1;
 
 foreach ($results as $purc) {
@@ -200,7 +213,25 @@ foreach ($results as $purc) {
     $createTimeFormatted = !empty($rawCreateTime) ? date('d.m.Y', strtotime($rawCreateTime)) : '-';
     $rawDeadline = $purc['deadline'] ?? '';
     $deadlineFormatted = !empty($rawDeadline) ? date('d.m.Y', strtotime($rawDeadline)) : '-';
-    $altToplam = htmlspecialchars($purc['altToplam'] ?? '0,00', ENT_QUOTES, 'UTF-8');
+    $storedTotal = \App\Model\PurchaseModel::parseAmount($purc['altToplam'] ?? '');
+    if ($storedTotal > 0) {
+        $totalText = (string) $purc['altToplam'] . ' ₺';
+    } else {
+        $fallbackTotal = \App\Model\PurchaseModel::parseAmount($purc['ToplamTL'] ?? '')
+            ?: \App\Model\PurchaseModel::parseAmount($purc['TLTotal'] ?? '');
+        if ($fallbackTotal > 0) {
+            $totalText = number_format($fallbackTotal, 2, ',', '.') . ' ₺';
+        } else {
+            $parts = [];
+            foreach (($itemTotals[$pid] ?? []) as $curCode => $curTotal) {
+                if ($curTotal > 0) {
+                    $parts[] = number_format($curTotal, 2, ',', '.') . ' ' . ($currencySymbols[$curCode] ?? $curCode);
+                }
+            }
+            $totalText = $parts ? implode(' + ', $parts) : '0,00 ₺';
+        }
+    }
+    $altToplam = htmlspecialchars($totalText, ENT_QUOTES, 'UTF-8');
     $state = (int)($purc['state'] ?? 0);
     $type = (int)($purc['type'] ?? 0);
     $paymentPeriod = htmlspecialchars($purc['payment_period'] ?? '', ENT_QUOTES, 'UTF-8');
@@ -297,7 +328,7 @@ foreach ($results as $purc) {
         2 => '<span class="font-weight-600 text-dark" data-toggle="tooltip" data-placement="top" title="' . htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8') . '">' . htmlspecialchars($companyName, ENT_QUOTES, 'UTF-8') . '</span>',
         3 => '<span class="text-muted text-center" data-toggle="tooltip" data-placement="top" title="' . htmlspecialchars($rawCreateTime, ENT_QUOTES, 'UTF-8') . '">' . $createTimeFormatted . '</span>',
         4 => '<span class="text-center">' . $deadlineFormatted . '</span>',
-        5 => '<span class="text-right font-weight-bold text-dark">' . $altToplam . ' ₺</span>',
+        5 => '<span class="text-right font-weight-bold text-dark">' . $altToplam . '</span>',
         6 => $statusBadge,
         7 => $paymentPeriod ?: '-',
         8 => $invoiceNumber ?: '-',

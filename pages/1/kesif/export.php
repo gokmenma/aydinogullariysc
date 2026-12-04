@@ -47,6 +47,10 @@ try {
         'toplam_kayit' => count($kesifler),
         "aktarılan_kayitlar" => json_encode($kesifler,JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
     ]);
+    audit_log('export', 'kesif', 'Keşif listesi Excel\'e aktarıldı (' . count($kesifler) . ' kayıt)', 'kesif', null, [
+        'record_count' => count($kesifler),
+        'format' => 'xlsx',
+    ]);
 
     // Spreadsheet oluştur
     $spreadsheet = new Spreadsheet();

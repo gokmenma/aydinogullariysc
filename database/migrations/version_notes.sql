@@ -792,3 +792,11 @@ WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.93')
 INSERT INTO `version_notes` (`version_tag`, `title`, `category`, `description`, `author`, `created_at`)
 SELECT 'v2.8.94', 'Rapor Hatırlatma Alarmları', 'feature', '- Rapor listesinden firma, rapor türü ve gün sayısı seçilerek kişisel hatırlatma alarmları kurulabiliyor; tetiklenen alarmlar rapor listesinde ve ana sayfanın üstünde yetkili kullanıcılara banner olarak gösteriliyor.', 'Claude Code', '2026-11-27 14:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.94');
+
+INSERT INTO `version_notes` (`version_tag`, `title`, `category`, `description`, `author`, `created_at`)
+SELECT 'v2.8.95', 'Keşif Detaylı Log Kayıtları', 'feature', '- Keşiflerde oluşturma, düzenleme, durum değişikliği, silme, ek yükleme/silme, detay görüntüleme, PDF ve Excel işlemleri detaylı kaydediliyor; keşif listesindeki Log Kayıtları penceresinde kim, ne zaman, hangi alanı eski/yeni değerleriyle değiştirdi görülebiliyor.', 'Claude Code', '2026-12-04 21:00:00'
+WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.95');
+
+INSERT INTO `version_notes` (`version_tag`, `title`, `category`, `description`, `author`, `created_at`)
+SELECT 'v2.8.96', 'Satın Alma Talebi Toplam ve Kayıt Düzeltmeleri', 'bugfix', '- Satın alma talebinde alt toplamlar doğru hesaplanıyor, sonradan eklenen satırların fiyat ve para birimi kaydediliyor, listede toplam fiyatlar görünüyor ve talep kaydedildiğinde başarı mesajı gösteriliyor.', 'Claude Code', '2026-12-04 22:00:00'
+WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.96');

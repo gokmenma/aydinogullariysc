@@ -271,7 +271,7 @@ if (@$_GET["st"] == "numericerror") {
             </div>
             
             <div class="table-responsive">
-                <table id="tProduct" class="table premium-table no-filter">
+                <table id="tProduct" data-demand="1" class="table premium-table no-filter">
                     <thead>
                         <tr>
                             <th style="width: 35px; min-width: 35px;" class="text-center no-filter">Taşı</th>
@@ -405,7 +405,9 @@ if (@$_GET["st"] == "numericerror") {
             });
         }
 
-        getCurrencyData();
+        getCurrencyData().then(updateToplamPurchase).catch(function () {
+            updateToplamPurchase();
+        });
         $("table").on("input change", "tr input, tr select", function () {
             updateToplamPurchase();
         });
@@ -423,7 +425,9 @@ if (@$_GET["st"] == "numericerror") {
         })
 
         $("#currency").change(function () {
-            getCurrencyData();
+            getCurrencyData().then(updateToplamPurchase).catch(function () {
+                updateToplamPurchase();
+            });
         })
 
         $("[id^='buycur']").each(function () {

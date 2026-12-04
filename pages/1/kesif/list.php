@@ -317,6 +317,20 @@ try {
         vertical-align: middle !important;
         line-height: 1.25;
     }
+    #kesifTable thead th.sorting,
+    #kesifTable thead th.sorting_asc,
+    #kesifTable thead th.sorting_desc {
+        padding-left: 20px !important;
+        padding-right: 5px !important;
+    }
+    #kesifTable thead th.tf-header-cell {
+        padding-right: 28px !important;
+    }
+    #kesifTable thead th .tf-trigger {
+        right: 4px !important;
+        width: 20px !important;
+        height: 20px !important;
+    }
     #kesifTable tbody td {
         font-size: 12.5px !important;
         color: #334155;
@@ -1225,14 +1239,14 @@ try {
             <table id="kesifTable" class="data-table table table-hover">
                 <thead>
                     <tr>
-                        <th style="width: 35px;" class="text-center no-sort">#Sıra</th>
+                        <th style="width: 35px;" class="text-center no-sort no-filter">#Sıra</th>
                         <th style="width: 85px;" class="text-center">Keşif Tarihi</th>
                         <th style="width: 135px;">Firma Adı</th>
                         <th style="width: 165px;">Yapılacak İş</th>
                         <th style="width: 110px;" class="text-center">Görevli Kişi</th>
                         <th style="width: 85px;" class="text-center">Form Kimde?</th>
                         <th style="width: 105px;" class="text-center">Konum</th>
-                        <th style="width: 55px;" class="text-center no-sort">Görseller</th>
+                        <th style="width: 55px;" class="text-center no-sort no-filter">Görseller</th>
                         <th style="width: 85px;" class="text-center">Durum</th>
                         <th style="width: 105px;">Keşif Sonu Notu</th>
                         <th style="width: 85px;" class="text-center">Kayıt Tarihi</th>
@@ -1434,6 +1448,11 @@ try {
                                                 <a href="#" class="dropdown-item view-btn" data-id="<?php echo $kesif->id; ?>">
                                                     <i class="fa fa-eye text-primary mr-2"></i> Detayları Görüntüle
                                                 </a>
+                                                <?php if (permtrue('kesifView')) { ?>
+                                                    <a href="#" class="dropdown-item kesif-history-btn" data-id="<?php echo (int) $kesif->id; ?>" data-firma="<?php echo htmlspecialchars((string) $kesif->firma, ENT_QUOTES, 'UTF-8'); ?>">
+                                                        <i class="fa fa-history text-secondary mr-2"></i> Log Kayıtları
+                                                    </a>
+                                                <?php } ?>
                                                 <a href="/pages/1/kesif/view-pdf.php?id=<?php echo $enc_id; ?>" class="dropdown-item" target="_blank" rel="noopener">
                                                     <i class="fa fa-file-pdf-o text-danger mr-2"></i> PDF Görüntüle
                                                 </a>
@@ -1470,6 +1489,11 @@ try {
     <a href="#" id="cmActionMap">
         <i class="fa fa-map-marker text-success"></i> Haritada Aç
     </a>
+    <?php if (permtrue('kesifView')) { ?>
+        <a href="#" id="cmActionHistory">
+            <i class="fa fa-history text-secondary"></i> Log Kayıtları
+        </a>
+    <?php } ?>
     <div class="cm-divider"></div>
     <?php if (permtrue('kesifEdit')) { ?>
         <a href="#" id="cmActionEdit">
@@ -1482,6 +1506,8 @@ try {
         </a>
     <?php } ?>
 </div>
+
+<?php include __DIR__ . '/history-modal.php'; ?>
 
 <!-- Keşif Form Modal (Ekle / Düzenle) -->
 <div class="modal fade" id="kesifModal" tabindex="-1" role="dialog" aria-labelledby="kesifModalLabel" aria-hidden="true">

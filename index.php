@@ -108,7 +108,7 @@ try {
     <?php include 'include/head.php'; ?>
 </head>
 <body>
-    <div id="preloader">
+    <div id="preloader"<?php echo isset($_GET['st']) ? ' class="preloader-hidden d-none" style="display:none;"' : ''; ?>>
         <div class="fire-loader-wrapper">
             <img src="files/fire.svg" alt="Yükleniyor..." class="fire-loader-img">
             <span class="fire-loader-text">Yükleniyor.</span>

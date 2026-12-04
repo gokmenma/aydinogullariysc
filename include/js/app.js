@@ -468,7 +468,7 @@ async function purchaseRowAdd(sayac,demand=false) {
     '<select required id="unit' +
     sayac +
     '" name="unit[]" ' +
-    'data-header="Birimler" data-style="border bg-white" class="selectpicker form-control">';
+    'data-container="body" data-header="Birimler" data-style="border bg-white" class="selectpicker form-control">';
 
   var birimler2 = ["Kg", "Ad.", "Gram", "Metre", "Litre", "m2"]; //
   //birimleri veritabanından çekmek için
@@ -504,10 +504,8 @@ const responde = await fetch("App/api/units.php",
 
   //****PARA BİRİMLERİ*****//
   var selectmoneys =
-    '<select required id="currency' +
-    sayac +
-    '" name="currency[]" ' +
-    'data-header="Birimler" data-style="border bg-white" class="selectpicker form-control">';
+    '<select required id="' + (demand ? 'buycur' : 'currency') + sayac + '" name="' + (demand ? 'buycur[]' : 'currency[]') + '" ' +
+    'data-container="body" data-header="Birimler" data-style="border bg-white" class="selectpicker form-control">';
 
   var moneys = ["TRY", "USD", "EUR"]; //
   for (var i = 0; i < moneys.length; i++) {
@@ -545,7 +543,7 @@ const responde = await fetch("App/api/units.php",
     '</td>' +
     '<td class="app-item-unit" style="width: 110px; min-width: 100px; vertical-align: middle;">' + selectUnit + '</td>' +
     '<td class="app-item-price" style="width: 120px; min-width: 100px; vertical-align: middle;">' +
-      '<input type="text" required id="price' + sayac + '" name="price[]" class="BirimFiyat form-control price-input text-right" autocomplete="off" placeholder="0.00" style="border-radius: 6px; border-color: #cbd5e1;">' +
+      '<input type="text" required id="' + (demand ? 'buyprice' : 'price') + sayac + '" name="' + (demand ? 'buyprice[]' : 'price[]') + '" class="' + (demand ? 'buyprice-input' : 'BirimFiyat price-input') + ' form-control text-right" autocomplete="off" placeholder="0.00" style="border-radius: 6px; border-color: #cbd5e1;">' +
     '</td>' +
     '<td class="app-item-cur" style="width: 100px; min-width: 90px; vertical-align: middle;">' + selectmoneys + '</td> ' +
     (demand ? ('<td style="min-width: 180px; vertical-align: middle;"><input type="text" class="form-control" style="min-width: 150px; width: 100%; border-radius: 6px; border-color: #cbd5e1;" name="rowdescription[]" value="" placeholder="Kalem açıklaması..."></td>') : '') + 

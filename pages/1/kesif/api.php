@@ -6,6 +6,7 @@ use App\Helper\Security;
 use App\Helper\Date;
 use App\Logging\LoggerFactory;
 use App\Model\KesifModel;
+use App\Model\KesifHistoryModel;
 
 header('Content-Type: application/json');
 
@@ -24,6 +25,8 @@ $logger = LoggerFactory::kesif($ac, $_SESSION['lid'] ?? 0, $_SESSION['username']
 $kesifObj = new KesifModel();
 $action = $_REQUEST['action'] ?? '';
 $user_id = $_SESSION['lid'];
+$auditFields = ['kesif_tarihi', 'gidecek_kisi', 'firma', 'yapilacak_is', 'konum', 'durum', 'formun_bulundugu_kisi', 'kesif_sonu_notu'];
+$auditEntityId = null;
 
 // Root directory resolve
 $root = dirname(__DIR__, 3);
@@ -106,8 +109,34 @@ try {
                 throw new Exception('Keşif bulunamadı');
             }
 
+            $auditEntityId = (int) $kesif->id;
+            audit_log('view', 'kesif', 'Keşif detayı görüntülendi: ' . ($kesif->firma ?: ('#' . $kesif->id)), 'kesif', $kesif->id, [
+                'firma' => $kesif->firma,
+                'durum' => $kesif->durum,
+            ]);
+
             $response['success'] = true;
             $response['data'] = $kesif;
+            break;
+
+        case 'history':
+            if (!permtrue('kesifView')) {
+                http_response_code(403);
+                throw new Exception('Bu kaydın log kayıtlarını görme yetkiniz yok.');
+            }
+
+            $historyId = (int) ($_REQUEST['id'] ?? 0);
+            if ($historyId <= 0) {
+                http_response_code(422);
+                throw new Exception('Geçersiz kayıt.');
+            }
+
+            $history = new KesifHistoryModel();
+            $response['success'] = true;
+            $response['data'] = [
+                'kesif' => $history->getSummary($historyId),
+                'logs' => $history->getHistory($historyId),
+            ];
             break;
 
         case 'create':
@@ -143,7 +172,17 @@ try {
             }
 
             $kesif_id = $kesifObj->save($data);
+            $auditEntityId = (int) $kesif_id;
             $logger->info('Keşif oluşturuldu', ['id' => $kesif_id, 'firma' => $data['firma']]);
+            audit_log('create', 'kesif', 'Keşif oluşturuldu: ' . $data['firma'], 'kesif', $kesif_id, [
+                'changed_fields' => audit_changes([], $data, $auditFields),
+                'attachment_count' => count($uploaded_files ?? []),
+            ]);
+            if (!empty($uploaded_files)) {
+                audit_log('upload', 'kesif', count($uploaded_files) . ' ek dosya yüklendi: ' . $data['firma'], 'kesif', $kesif_id, [
+                    'files' => array_map('basename', $uploaded_files),
+                ]);
+            }
 
             $response['success'] = true;
             $response['message'] = 'Keşif başarıyla eklendi.';
@@ -195,8 +234,27 @@ try {
                 $data['gorseller'] = json_encode($all_gorseller, JSON_UNESCAPED_SLASHES);
             }
 
+            $auditEntityId = (int) $id;
+            $changedFields = audit_changes($kesif, $data, $auditFields);
             $kesifObj->update($data);
             $logger->info('Keşif güncellendi', ['id' => $id, 'firma' => $data['firma']]);
+            $statusChanged = isset($changedFields['durum']);
+            audit_log(
+                $statusChanged ? 'status_change' : 'update',
+                'kesif',
+                ($statusChanged ? 'Keşif durumu değişti: ' : 'Keşif güncellendi: ') . $data['firma'],
+                'kesif',
+                $id,
+                [
+                    'changed_fields' => $changedFields,
+                    'changed_field_count' => count($changedFields),
+                ]
+            );
+            if (!empty($uploaded_files)) {
+                audit_log('upload', 'kesif', count($uploaded_files) . ' ek dosya yüklendi: ' . $data['firma'], 'kesif', $id, [
+                    'files' => array_map('basename', $uploaded_files),
+                ]);
+            }
 
             $response['success'] = true;
             $response['message'] = 'Keşif başarıyla güncellendi.';
@@ -213,24 +271,18 @@ try {
             }
 
             $kesifData = $kesifObj->findActive($id);
+            if (!$kesifData) {
+                throw new Exception('Keşif bulunamadı');
+            }
+            $auditEntityId = $id;
             $kesifObj->softDelete($id, $user_id);
 
-            if (function_exists('audit_log')) {
-                $kesifContext = [
-                    'id' => $id,
-                    'customer_name' => $kesifData['musteri_adi'] ?? null,
-                    'customer_id' => $kesifData['musteri_id'] ?? null,
-                    'kesif_tarihi' => $kesifData['kesif_tarihi'] ?? null,
-                    'durum' => $kesifData['durum'] ?? null,
-                    'yetkili' => $kesifData['yetkili_kisi'] ?? null,
-                    'telefon' => $kesifData['telefon'] ?? null,
-                    'adres' => $kesifData['adres'] ?? null,
-                    'deleted_by_user_id' => $user_id,
-                    'deleted_by_username' => $_SESSION['username'] ?? null,
-                ];
-                $kTitle = $kesifData['musteri_adi'] ?? ('#' . $id);
-                audit_log('delete', 'kesif', "Keşif silindi: {$kTitle}", 'kesif', $id, $kesifContext);
-            }
+            audit_log('delete', 'kesif', 'Keşif silindi: ' . ($kesifData->firma ?: ('#' . $id)), 'kesif', $id, [
+                'changed_fields' => audit_changes($kesifData, [], $auditFields),
+                'attachment_count' => count(json_decode((string) ($kesifData->gorseller ?? ''), true) ?: []),
+                'deleted_by_user_id' => $user_id,
+                'deleted_by_username' => $_SESSION['username'] ?? null,
+            ]);
 
             $response['success'] = true;
             $response['message'] = 'Keşif başarıyla silindi.';
@@ -277,7 +329,12 @@ try {
             ];
             $kesifObj->update($update_data);
 
+            $auditEntityId = (int) $id;
             $logger->info('Keşif görseli silindi', ['id' => $id, 'image' => $image_path]);
+            audit_log('delete', 'kesif', 'Keşif eki silindi: ' . ($kesif->firma ?: ('#' . $id)), 'kesif', $id, [
+                'file' => basename((string) $image_path),
+                'remaining_attachment_count' => count($new_gorseller),
+            ]);
 
             $response['success'] = true;
             $response['message'] = 'Görsel başarıyla silindi.';
@@ -290,6 +347,17 @@ try {
 } catch (Exception $e) {
     file_put_contents($log_file, "EXCEPTION: " . $e->getMessage() . "\n", FILE_APPEND);
     $response['message'] = $e->getMessage();
+    audit_log('error', 'kesif', 'Keşif işlemi başarısız: ' . $action, 'kesif', $auditEntityId ?? (($_REQUEST['id'] ?? null) !== null ? (int) $_REQUEST['id'] : null), [
+        'action' => $action,
+        'reason' => $e->getMessage(),
+    ], 'warning');
+} catch (Throwable $e) {
+    error_log('Keşif API hatası: ' . $e->getMessage());
+    http_response_code(500);
+    $response['message'] = 'İşlem sırasında bir hata oluştu.';
+    audit_log('error', 'kesif', 'Keşif işlemi sistem hatası: ' . $action, 'kesif', $auditEntityId, [
+        'action' => $action,
+    ], 'error');
 }
 
 echo json_encode($response);

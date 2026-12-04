@@ -30,6 +30,11 @@ if (!$kesif) {
     exit;
 }
 
+audit_log('download', 'kesif', 'Keşif formu PDF görüntülendi: ' . ($kesif->firma ?: ('#' . $kesif->id)), 'kesif', $kesif->id, [
+    'firma' => $kesif->firma,
+    'format' => 'pdf',
+]);
+
 $title = 'KEŞİF FORMU';
 
 function toBase64($path) {
