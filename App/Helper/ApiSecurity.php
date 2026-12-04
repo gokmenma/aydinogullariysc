@@ -53,6 +53,7 @@ final class ApiSecurity
         'api/search_recipients.php' => ['mailandsmssend'],
         'api/services_datatables.php' => ['serviceView'],
         'api/services_export.php' => ['serviceView', 'data_export_service'],
+        'api/task_save.php' => ['todoadd'],
         'api/test_smtp.php' => ['panelsettings'],
         'pages/1/ajax.php' => [],
         'pages/1/kesif/api.php' => ['kesifView', 'kesifCreate', 'kesifEdit', 'kesifDelete'],

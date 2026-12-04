@@ -800,3 +800,7 @@ WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.95')
 INSERT INTO `version_notes` (`version_tag`, `title`, `category`, `description`, `author`, `created_at`)
 SELECT 'v2.8.96', 'Satın Alma Talebi Toplam ve Kayıt Düzeltmeleri', 'bugfix', '- Satın alma talebinde alt toplamlar doğru hesaplanıyor, sonradan eklenen satırların fiyat ve para birimi kaydediliyor, listede toplam fiyatlar görünüyor ve talep kaydedildiğinde başarı mesajı gösteriliyor.', 'Claude Code', '2026-12-04 22:00:00'
 WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.96');
+
+INSERT INTO `version_notes` (`version_tag`, `title`, `category`, `description`, `author`, `created_at`)
+SELECT 'v2.8.97', 'Ana Sayfadan Hızlı Görev Ekleme', 'improvement', '- Ana sayfadaki Görev Ekle butonu artık sayfadan ayrılmadan açılan pencerede görev kaydetmeye imkan veriyor.', 'Claude Code', '2026-12-04 23:00:00'
+WHERE NOT EXISTS (SELECT 1 FROM `version_notes` WHERE `version_tag` = 'v2.8.97');

@@ -656,7 +656,7 @@ for ($d = 1; $d <= $daysInMonth; $d++) {
 						</a>
 					<?php endif; ?>
 					<?php if (permtrue('todoadd')) : ?>
-						<a href="index.php?p=task-new" class="crm-quick-square-btn" title="Görev Ekle">
+						<a href="index.php?p=task-new" class="crm-quick-square-btn" id="btnQuickTaskAdd" title="Görev Ekle">
 							<div class="crm-quick-square-icon"><i class="fa fa-check-square-o"></i></div>
 							<span class="crm-quick-square-label">Görev Ekle</span>
 						</a>
@@ -772,7 +772,7 @@ for ($d = 1; $d <= $daysInMonth; $d++) {
 							</div>
 							<div class="crm-kpi-footer">
 								<span class="weight-600 text-dark" style="font-size: 11px;">
-									<i class="fa fa-tasks text-muted mr-1"></i> <?php echo $openTasksCount; ?> Bekleyen Görev
+									<i class="fa fa-tasks text-muted mr-1"></i> <span id="crmOpenTasksCount"><?php echo $openTasksCount; ?></span> Bekleyen Görev
 								</span>
 								<span class="crm-badge-soft soft-purple">Aktif CRM</span>
 							</div>
@@ -1344,7 +1344,7 @@ for ($d = 1; $d <= $daysInMonth; $d++) {
 							</div>
 						</div>
 						<div class="crm-card-body p-3">
-							<div class="crm-feed-list">
+							<div class="crm-feed-list" id="crmTodoFeedList">
 								<?php
 								$todosListQuery = $ac->prepare('SELECT t.*, u.username as creator_name 
 																FROM todolist t 
@@ -1373,7 +1373,7 @@ for ($d = 1; $d <= $daysInMonth; $d++) {
 									</a>
 								<?php } 
 								if (!$hasTodos) {
-									echo '<div class="text-center py-4 text-muted font-13"><i class="fa fa-check-circle-o font-20 text-success d-block mb-1"></i>Tüm yapılacaklar tamamlandı!</div>';
+									echo '<div id="crmTodoEmpty" class="text-center py-4 text-muted font-13"><i class="fa fa-check-circle-o font-20 text-success d-block mb-1"></i>Tüm yapılacaklar tamamlandı!</div>';
 								}
 								?>
 							</div>
@@ -1642,6 +1642,249 @@ for ($d = 1; $d <= $daysInMonth; $d++) {
 		</div>
 	</div>
 </div>
+
+<?php if (permtrue('todoadd')) : ?>
+<div class="modal fade" id="crmQuickTaskModal" tabindex="-1" role="dialog" aria-labelledby="crmQuickTaskTitle" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 540px;">
+		<div class="modal-content qt-content">
+			<form id="crmQuickTaskForm" autocomplete="off" novalidate>
+				<div class="qt-header">
+					<div class="qt-header-icon"><i class="fa fa-check-square-o"></i></div>
+					<div class="qt-header-text">
+						<h5 id="crmQuickTaskTitle">Yeni Görev</h5>
+						<p>Yapılacak işi ve son tarihini hızlıca ekleyin</p>
+					</div>
+					<button type="button" class="qt-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Kapat"><i class="fa fa-times"></i></button>
+				</div>
+				<div class="qt-body">
+					<div class="alert alert-danger py-2 px-3 font-13 d-none" id="crmQuickTaskError" role="alert"></div>
+
+					<div class="qt-field">
+						<label for="qtTitle">Başlık <span class="qt-req">*</span></label>
+						<input type="text" class="form-control" id="qtTitle" name="title" maxlength="255" required placeholder="Örn: Firma ziyareti planla">
+					</div>
+
+					<div class="qt-row">
+						<div class="qt-field">
+							<label for="qtStart">Başlangıç</label>
+							<div class="qt-date">
+								<i class="fa fa-calendar-o"></i>
+								<input type="text" class="form-control date-picker" id="qtStart" name="startdate" placeholder="gg-aa-yyyy" readonly>
+							</div>
+						</div>
+						<div class="qt-field">
+							<label for="qtLast">Son Tarih <span class="qt-req">*</span></label>
+							<div class="qt-date">
+								<i class="fa fa-calendar-check-o"></i>
+								<input type="text" class="form-control date-picker" id="qtLast" name="lastdate" required placeholder="gg-aa-yyyy" readonly>
+							</div>
+						</div>
+					</div>
+					<div class="qt-chips" id="qtChips">
+						<span class="qt-chips-label">Hızlı seç:</span>
+						<button type="button" data-days="0">Bugün</button>
+						<button type="button" data-days="1">Yarın</button>
+						<button type="button" data-days="3">3 Gün</button>
+						<button type="button" data-days="7">1 Hafta</button>
+						<button type="button" data-days="30">1 Ay</button>
+					</div>
+
+					<div class="qt-field mb-0">
+						<label for="qtDesc" class="d-flex justify-content-between">
+							<span>Açıklama <span class="qt-req">*</span></span>
+							<span class="qt-counter" id="qtCounter">0</span>
+						</label>
+						<textarea class="form-control" id="qtDesc" name="desc" rows="3" required placeholder="Görev detaylarını yazın..."></textarea>
+					</div>
+				</div>
+				<div class="qt-footer">
+					<span class="qt-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> ile kaydet</span>
+					<div class="qt-actions">
+						<button type="button" class="qt-btn qt-btn-ghost" data-dismiss="modal" data-bs-dismiss="modal">Vazgeç</button>
+						<button type="submit" class="qt-btn qt-btn-primary" id="crmQuickTaskSubmit"><i class="fa fa-check"></i> <span>Görevi Kaydet</span></button>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+<style>
+	.datepicker-inline, .datepickers-container { z-index: 2000 !important; }
+	#crmQuickTaskModal .qt-content { border: none; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.22); }
+	#crmQuickTaskModal .qt-header { display: flex; align-items: center; gap: 14px; padding: 20px 24px 16px; background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%); border-bottom: 1px solid #e5e7eb; }
+	#crmQuickTaskModal .qt-header-icon { width: 44px; height: 44px; border-radius: 12px; background: #4f46e5; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; box-shadow: 0 6px 14px rgba(79,70,229,.3); flex-shrink: 0; }
+	#crmQuickTaskModal .qt-header-text { flex: 1; min-width: 0; }
+	#crmQuickTaskModal .qt-header-text h5 { margin: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+	#crmQuickTaskModal .qt-header-text p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+	#crmQuickTaskModal .qt-close { border: none; background: transparent; width: 32px; height: 32px; border-radius: 8px; color: #64748b; cursor: pointer; outline: none; }
+	#crmQuickTaskModal .qt-close:hover { background: rgba(15,23,42,.07); color: #0f172a; }
+	#crmQuickTaskModal .qt-body { padding: 20px 24px; background: #fff; }
+	#crmQuickTaskModal .qt-field { margin-bottom: 16px; flex: 1; min-width: 0; }
+	#crmQuickTaskModal .qt-field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+	#crmQuickTaskModal .qt-req { color: #ef4444; }
+	#crmQuickTaskModal .qt-row { display: flex; gap: 12px; }
+	#crmQuickTaskModal .form-control { font-size: 13px; border: 1px solid #d8dee9; border-radius: 10px; padding: 9px 12px; height: auto; background: #fff; box-shadow: none; transition: border-color .15s, box-shadow .15s; }
+	#crmQuickTaskModal .form-control:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+	#crmQuickTaskModal .form-control.qt-invalid { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.12); }
+	#crmQuickTaskModal textarea.form-control { min-height: 96px; resize: vertical; }
+	#crmQuickTaskModal .qt-date { position: relative; }
+	#crmQuickTaskModal .qt-date i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; pointer-events: none; }
+	#crmQuickTaskModal .qt-date .form-control { padding-left: 34px; cursor: pointer; }
+	#crmQuickTaskModal .qt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -6px 0 16px; }
+	#crmQuickTaskModal .qt-chips-label { font-size: 11px; color: #94a3b8; margin-right: 2px; }
+	#crmQuickTaskModal .qt-chips button { border: 1px solid #e0e7ff; background: #eef2ff; color: #4338ca; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; cursor: pointer; outline: none; }
+	#crmQuickTaskModal .qt-chips button:hover { background: #e0e7ff; }
+	#crmQuickTaskModal .qt-counter { font-weight: 400; color: #94a3b8; }
+	#crmQuickTaskModal .qt-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; background: #f8fafc; border-top: 1px solid #e5e7eb; }
+	#crmQuickTaskModal .qt-hint { font-size: 11px; color: #94a3b8; }
+	#crmQuickTaskModal .qt-hint kbd { background: #fff; border: 1px solid #d8dee9; color: #475569; font-size: 10px; padding: 1px 5px; border-radius: 4px; box-shadow: none; }
+	#crmQuickTaskModal .qt-actions { display: flex; gap: 8px; margin-left: auto; }
+	#crmQuickTaskModal .qt-btn { border: 1px solid transparent; border-radius: 10px; font-size: 13px; font-weight: 600; padding: 8px 16px; cursor: pointer; outline: none; }
+	#crmQuickTaskModal .qt-btn-ghost { background: #fff; border-color: #d8dee9; color: #475569; }
+	#crmQuickTaskModal .qt-btn-ghost:hover { background: #f1f5f9; }
+	#crmQuickTaskModal .qt-btn-primary { background: #4f46e5; color: #fff; }
+	#crmQuickTaskModal .qt-btn-primary:hover { background: #4338ca; }
+	#crmQuickTaskModal .qt-btn-primary:disabled { opacity: .7; cursor: not-allowed; }
+	@media (max-width: 575px) {
+		#crmQuickTaskModal .qt-row { flex-direction: column; gap: 0; }
+		#crmQuickTaskModal .qt-hint { display: none; }
+	}
+	body.dark #crmQuickTaskModal .qt-content, [data-theme="dark"] #crmQuickTaskModal .qt-content { background: #1e293b; }
+	body.dark #crmQuickTaskModal .qt-header, [data-theme="dark"] #crmQuickTaskModal .qt-header { background: #1e293b; border-color: #334155; }
+	body.dark #crmQuickTaskModal .qt-header-text h5, [data-theme="dark"] #crmQuickTaskModal .qt-header-text h5 { color: #f1f5f9; }
+	body.dark #crmQuickTaskModal .qt-body, [data-theme="dark"] #crmQuickTaskModal .qt-body { background: #1e293b; }
+	body.dark #crmQuickTaskModal .qt-footer, [data-theme="dark"] #crmQuickTaskModal .qt-footer { background: #0f172a; border-color: #334155; }
+	body.dark #crmQuickTaskModal .form-control, [data-theme="dark"] #crmQuickTaskModal .form-control { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+	body.dark #crmQuickTaskModal .qt-field label, [data-theme="dark"] #crmQuickTaskModal .qt-field label { color: #cbd5e1; }
+	body.dark #crmQuickTaskModal .qt-btn-ghost, [data-theme="dark"] #crmQuickTaskModal .qt-btn-ghost { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+	var form = document.getElementById('crmQuickTaskForm');
+	var link = document.getElementById('btnQuickTaskAdd');
+	if (!form || !link) return;
+	var errBox = document.getElementById('crmQuickTaskError');
+	var submitBtn = document.getElementById('crmQuickTaskSubmit');
+	var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+	var token = csrfMeta ? csrfMeta.getAttribute('content') : <?php echo json_encode(\App\Helper\Security::csrf()); ?>;
+	var apiUrl = <?php echo json_encode(rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/') . '/api/task_save.php', JSON_UNESCAPED_SLASHES); ?>;
+
+	var counter = document.getElementById('qtCounter');
+	var lastInput = document.getElementById('qtLast');
+	var descInput = document.getElementById('qtDesc');
+	var submitLabel = submitBtn.querySelector('span');
+	var submitIcon = submitBtn.querySelector('i');
+
+	function esc(v) {
+		return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+	}
+	function addTaskToDashboard(task) {
+		if (!task) return;
+		var countEl = document.getElementById('crmOpenTasksCount');
+		if (countEl) countEl.textContent = String((parseInt(countEl.textContent, 10) || 0) + 1);
+		var list = document.getElementById('crmTodoFeedList');
+		if (!list) return;
+		var empty = document.getElementById('crmTodoEmpty');
+		if (empty) empty.remove();
+		var item = document.createElement('a');
+		item.className = 'crm-feed-item border-left-accent-purple';
+		item.href = 'index.php?p=task-edit&reg=true&id=' + encodeURIComponent(task.id);
+		item.innerHTML = '<div style="flex: 1; min-width: 0; padding-right: 12px;"><div class="crm-feed-title text-truncate">' + esc(task.title) + '</div><div class="crm-feed-subtitle"><span><i class="fa fa-user-circle mr-1"></i>' + esc(task.creator_name || 'Sistem') + '</span></div></div><div class="text-right flex-shrink-0"><span class="crm-badge-soft soft-purple"><i class="fa fa-clock-o mr-1"></i>' + esc(task.last_date || 'Tarihsiz') + '</span></div>';
+		list.insertBefore(item, list.firstChild);
+		while (list.children.length > 5) list.removeChild(list.lastChild);
+		item.style.opacity = '0';
+		item.style.transition = 'opacity .4s';
+		requestAnimationFrame(function() { item.style.opacity = '1'; });
+	}
+	function pad(n) { return (n < 10 ? '0' : '') + n; }
+	function resetForm() {
+		errBox.classList.add('d-none');
+		form.reset();
+		counter.textContent = '0';
+		form.querySelectorAll('.qt-invalid').forEach(function(el) { el.classList.remove('qt-invalid'); });
+	}
+	function setLoading(on) {
+		submitBtn.disabled = on;
+		submitLabel.textContent = on ? 'Kaydediliyor...' : 'Görevi Kaydet';
+		submitIcon.className = on ? 'fa fa-spinner fa-spin' : 'fa fa-check';
+	}
+	document.getElementById('qtChips').addEventListener('click', function(e) {
+		var btn = e.target.closest('button[data-days]');
+		if (!btn) return;
+		var d = new Date();
+		d.setDate(d.getDate() + parseInt(btn.getAttribute('data-days'), 10));
+		lastInput.value = pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear();
+		lastInput.classList.remove('qt-invalid');
+	});
+	descInput.addEventListener('input', function() { counter.textContent = String(descInput.value.length); });
+	form.addEventListener('input', function(e) { e.target.classList.remove('qt-invalid'); });
+	form.addEventListener('keydown', function(e) {
+		if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); form.requestSubmit(); }
+	});
+
+	link.addEventListener('click', function(e) {
+		e.preventDefault();
+		resetForm();
+		$('#crmQuickTaskModal').modal('show');
+	});
+	$('#crmQuickTaskModal').on('hidden.bs.modal', function() {
+		if (!document.querySelector('.modal.show')) {
+			document.querySelectorAll('.modal-backdrop').forEach(function(el) { el.remove(); });
+			document.body.classList.remove('modal-open');
+			document.body.style.removeProperty('padding-right');
+		}
+	});
+	$('#crmQuickTaskModal').on('shown.bs.modal', function() {
+		document.getElementById('qtTitle').focus();
+	});
+
+	form.addEventListener('submit', function(e) {
+		e.preventDefault();
+		errBox.classList.add('d-none');
+		var missing = ['qtTitle', 'qtLast', 'qtDesc'].filter(function(id) {
+			var el = document.getElementById(id);
+			var bad = el.value.trim() === '';
+			el.classList.toggle('qt-invalid', bad);
+			return bad;
+		});
+		if (missing.length) {
+			errBox.textContent = 'Zorunlu alanları boş bırakmayınız.';
+			errBox.classList.remove('d-none');
+			document.getElementById(missing[0]).focus();
+			return;
+		}
+		setLoading(true);
+		var body = new URLSearchParams(new FormData(form));
+		body.append('csrf_token', token);
+		fetch(apiUrl, {
+			method: 'POST',
+			headers: {'X-CSRF-Token': token, 'Accept': 'application/json'},
+			body: body,
+			credentials: 'same-origin'
+		})
+		.then(function(r) { return r.json().catch(function() { return {status: 'error', message: 'Sunucudan geçersiz yanıt alındı.'}; }); })
+		.then(function(data) {
+			setLoading(false);
+			if (data.status === 'success') {
+				$('#crmQuickTaskModal').modal('hide');
+				addTaskToDashboard(data.task);
+				if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+					Swal.fire({toast: true, position: 'top-end', icon: 'success', title: data.message, showConfirmButton: false, timer: 2200});
+				}
+				return;
+			}
+			errBox.textContent = data.message || 'Görev kaydedilemedi.';
+			errBox.classList.remove('d-none');
+		})
+		.catch(function() {
+			setLoading(false);
+			errBox.textContent = 'Bağlantı hatası oluştu. Lütfen tekrar deneyiniz.';
+			errBox.classList.remove('d-none');
+		});
+	});
+});
+</script>
+<?php endif; ?>
 
 <!-- GridStack JS Kütüphanesi -->
 <script src="src/plugins/gridstack/gridstack-all.js"></script>
